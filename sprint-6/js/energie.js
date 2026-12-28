@@ -9,58 +9,48 @@ let energieGrafiek = null;
 // ACTUELE ENERGIE
 // ==========================================================
 
+// Een ontbrekende meting is niet hetzelfde als een gemeten nul.
+function formaat(waarde, decimalen = 1) {
+    return Number.isFinite(waarde) ? waarde.toFixed(decimalen) : "--";
+}
+
 async function laadActueleEnergie() {
-
-    const melding =
-        document.getElementById("meldingActueelEnergie");
-
+    const melding = document.getElementById("meldingActueelEnergie");
     melding.textContent = "";
 
     try {
-        const data = await apiAanroepen(
-            `${API_SERVER}/api/energie/actueel`
-        );
+        const data = await apiAanroepen(`${API_SERVER}/api/energie/actueel`);
 
         document.getElementById("productieActueel").textContent =
-            Math.round(data.production_w);
+            formaat(data.production_w, 0);
 
         document.getElementById("verbruikActueel").textContent =
-            Math.round(data.consumption_w);
+            formaat(data.consumption_w, 0);
 
         document.getElementById("naarNetActueel").textContent =
-            Math.round(data.naar_net_w);
+            formaat(data.naar_net_w, 0);
 
         document.getElementById("afnameActueel").textContent =
-            Math.round(data.purchased_w);
+            formaat(data.purchased_w, 0);
 
-        const tijdstip = new Date(data.timestamp);
-
-        const tijdstipTekst = tijdstip.toLocaleString(
-            "nl-BE",
-            {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-            }
-        );
+        const tijdstip = typeof data.timestamp === "string"
+            ? new Date(data.timestamp) : null;
 
         document.getElementById("tijdstipEnergie").textContent =
-            `Laatste energiemeting: ${tijdstipTekst}`;
-    }
-    catch (fout) {
-        // Technische informatie voor de ontwikkelaar
-        console.error(
-            "Fout bij ophalen actuele energie:",
-            fout
-        );
-
-        // Begrijpelijke melding voor de gebruiker
-        melding.textContent =
-            "De actuele energiegegevens konden niet worden opgehaald.";
-
-        console.log( "Melding op pagina:", melding.textContent );
+            tijdstip !== null && !Number.isNaN(tijdstip.getTime())
+                ? `Laatste energiemeting: ${tijdstip.toLocaleString("nl-BE", {
+                    day: "2-digit", month: "2-digit", year: "numeric",
+                    hour: "2-digit", minute: "2-digit"
+                })}`
+                : "Tijdstip onbekend";
+    } catch (fout) {
+        console.error("Fout bij ophalen actuele energie:", fout);
+        melding.textContent = "De actuele energiegegevens konden niet worden opgehaald.";
+        document.getElementById("productieActueel").textContent = "--";
+        document.getElementById("verbruikActueel").textContent = "--";
+        document.getElementById("naarNetActueel").textContent = "--";
+        document.getElementById("afnameActueel").textContent = "--";
+        document.getElementById("tijdstipEnergie").textContent = "";
     }
 }
 
@@ -70,65 +60,45 @@ async function laadActueleEnergie() {
 // ==========================================================
 
 async function laadDagGegevens() {
-
-    const datum =
-        document.getElementById("datum").value;
-
-    const melding =
-        document.getElementById("meldingDagEnergie");
-
+    const datum = document.getElementById("datum").value;
+    const melding = document.getElementById("meldingDagEnergie");
     melding.textContent = "";
+    wisDagGegevens();
 
     if (datum === "") {
-        melding.textContent =
-            "Kies eerst een datum.";
-
+        melding.textContent = "Kies eerst een datum.";
         return;
     }
 
     try {
-        const data = await apiAanroepen(
-            `${API_SERVER}/api/energie/dag/${datum}`
-        );
+        const data = await apiAanroepen(`${API_SERVER}/api/energie/dag/${datum}`);
 
         if (data.datapunten === 0) {
-
-            melding.textContent =
-                "Geen energiegegevens gevonden voor deze datum.";
-
-            wisDagGegevens();
-
+            melding.textContent = "Geen energiegegevens gevonden voor deze datum.";
             return;
         }
 
         document.getElementById("productieDag").textContent =
-            data.production_kwh.toFixed(2);
+            formaat(data.production_kwh, 2);
 
         document.getElementById("verbruikDag").textContent =
-            data.consumption_kwh.toFixed(2);
+            formaat(data.consumption_kwh, 2);
 
         document.getElementById("zelfconsumptieDag").textContent =
-            data.self_consumption_kwh.toFixed(2);
+            formaat(data.self_consumption_kwh, 2);
 
         document.getElementById("injectieDag").textContent =
-            data.feed_in_kwh.toFixed(2);
+            formaat(data.feed_in_kwh, 2);
 
         document.getElementById("afnameDag").textContent =
-            data.purchased_kwh.toFixed(2);
-    }
-    catch( fout ) {
-        // Technische informatie voor de ontwikkelaar
-        console.error(
-            `Fout bij ophalen actuele voor dag: ${datum}`,
-            fout
-        );
+            formaat(data.purchased_kwh, 2);
 
-        // Begrijpelijke melding voor de gebruiker
-        melding.textContent =
-            `De actuele energiegegevens voor ${datum} konden niet worden opgehaald.`;
+    } catch (fout) {
+        console.error("Fout bij ophalen daggegevens:", fout);
+        melding.textContent = `De energiegegevens voor ${datum} konden niet worden opgehaald.`;
+        wisDagGegevens();
     }
 }
-
 
 function wisDagGegevens() {
     document.getElementById("productieDag").textContent = "--";
@@ -143,33 +113,20 @@ function wisDagGegevens() {
 // ENERGIE PER DAG BINNEN PERIODE
 // ==========================================================
 
-async function haalEnergiePeriodeGegevensOp(
-    startDatum,
-    eindDatum
-) {
-    const melding =
-        document.getElementById("meldingPeriodeEnergie");
-
+async function haalEnergiePeriodeGegevensOp(startDatum, eindDatum) {
+    const melding = document.getElementById("meldingPeriodeEnergie");
     melding.textContent = "";
 
     try {
-       const data = await apiAanroepen(
-            `${API_SERVER}/api/energie/perdag/${startDatum}/${eindDatum}`
-        );
+        const data = await apiAanroepen(`${API_SERVER}/api/energie/perdag/${startDatum}/${eindDatum}`);
 
+        if (!Array.isArray(data)) {
+            throw new Error("Onverwachte API-response");
+        }
         return data;
-    }
-    catch ( fout ) {
-        // Technische informatie voor de ontwikkelaar
-        console.error(
-            `Fout bij ophalen energiegegevens voor: ${startDatum}/${eindDatum}`,
-            fout
-        );
-
-        // Begrijpelijke melding voor de gebruiker
-        melding.textContent =
-            `De energiegegevens voor ${startDatum}/${eindDatum} konden niet worden opgehaald.`;
-
+    } catch (fout) {
+        console.error("Fout bij ophalen energiehistoriek:", fout);
+        melding.textContent = "De energiegegevens voor deze periode konden niet worden opgehaald.";
         return null;
     }
 }
@@ -242,9 +199,13 @@ function toonEnergieGrafiek(data) {
 }
 
 function wisEnergieGrafiek() {
-
     if (energieGrafiek !== null) {
         energieGrafiek.destroy();
         energieGrafiek = null;
     }
+}
+
+// Datums zijn kalenderdagen. UTC voorkomt een afwijking op een DST-dag.
+function aantalDagen(startDatum, eindDatum) {
+    return (Date.parse(eindDatum) - Date.parse(startDatum)) / 86400000 + 1;
 }

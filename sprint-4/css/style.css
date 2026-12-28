@@ -139,3 +139,10 @@ footer strong {
     text-align: center;
     font-size: 1.2rem;
 }
+#tijdstipBatterij, #meldingActueelBatterij {
+    text-align: center;
+}
+
+#meldingActueelBatterij {
+    color: #b91c1c;
+}

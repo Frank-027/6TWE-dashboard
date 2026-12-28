@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,6 +17,7 @@
       <section>
 
         <h2>Batterij: Actuele gegevens</h2>
+        <p id="meldingActueelBatterij" role="status"></p>
 
         <div id="dashboard">
 
@@ -39,7 +40,8 @@
             <h3>Vermogen</h3>
             <p><span id="batterijVermogen">--</span> W</p>
           </div>
-        </div>  
+        </div>
+        <p id="tijdstipBatterij"></p>
 
       </section>
 
@@ -70,11 +72,11 @@
           <h2>Batterij SOC per dag</h2>
           <canvas id="batterijSOCGrafiek"></canvas>
         </div>
-        
+
       </section>
 
     </main>
-    
+
     <footer>
       <p>Energy Dashboard - 6TWE</p>
       <p>Don Bosco Haacht</p>

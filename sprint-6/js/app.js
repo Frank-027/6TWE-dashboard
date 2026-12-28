@@ -9,151 +9,75 @@
 // ==========================================================
 
 async function laadPeriodeGegevens() {
+    const startDatum = document.getElementById("startDatum").value;
+    const eindDatum = document.getElementById("eindDatum").value;
+    const meldingDatum = document.getElementById("meldingPeriodeDatum");
+    const meldingEnergie = document.getElementById("meldingPeriodeEnergie");
+    const meldingBatterij = document.getElementById("meldingPeriodeBatterij");
 
-    const startDatum =
-        document.getElementById("startDatum").value;
-
-    const eindDatum =
-        document.getElementById("eindDatum").value;
-
-    const meldingPeriodeDatum =
-        document.getElementById("meldingPeriodeDatum");
-
-    meldingPeriodeDatum.textContent = "";
-
-    const meldingEnergie =
-        document.getElementById("meldingPeriodeEnergie");
-
+    meldingDatum.textContent = "";
     meldingEnergie.textContent = "";
-
-    const meldingBatterij =
-        document.getElementById("meldingPeriodeBatterij");
-
     meldingBatterij.textContent = "";
 
-
-    // ------------------------------------------------------
-    // INPUT CONTROLEREN
-    // ------------------------------------------------------
+    wisEnergieGrafiek();
+    wisBatterijGrafiek();
 
     if (startDatum === "" || eindDatum === "") {
-        meldingPeriodeDatum.textContent =
-            "Kies een start- en einddatum.";
-
-        wisEnergieGrafiek();
-        wisBatterijGrafiek();
-
+        meldingDatum.textContent = "Kies een start- en einddatum.";
         return;
     }
-
-
     if (startDatum > eindDatum) {
-        meldingPeriodeDatum.textContent =
-            "De startdatum moet vóór de einddatum liggen.";
-
-        wisEnergieGrafiek();
-        wisBatterijGrafiek();
-
+        meldingDatum.textContent = "De startdatum moet vóór de einddatum liggen.";
         return;
     }
 
-
-    // ------------------------------------------------------
-    // ENERGIEGEGEVENS
-    // ------------------------------------------------------
-
-    const energieData =
-        await haalEnergiePeriodeGegevensOp(
-            startDatum,
-            eindDatum
-        );
-
-    if (energieData === null ) {
-        wisEnergieGrafiek();
-        wisBatterijGrafiek();
-
-        return;
+    // Beide grafieken zijn onafhankelijk: één ontbrekende reeks
+    // verhindert niet dat de andere reeks wordt getoond.
+    const energieData = await haalEnergiePeriodeGegevensOp(startDatum, eindDatum);
+    if (energieData !== null) {
+        if (energieData.length === 0) {
+            meldingEnergie.textContent = "Geen energiegegevens gevonden voor deze periode.";
+        } else {
+            toonEnergieGrafiek(energieData);
+            if (energieData.length < aantalDagen(startDatum, eindDatum) ||
+                energieData.some(dag => !Number.isFinite(dag.production_kwh) ||
+                !Number.isFinite(dag.consumption_kwh))) {
+                meldingEnergie.textContent = "Sommige meetwaarden ontbreken in deze periode.";
+            }
+        }
     }
 
-    if (energieData.length === 0) {
-        meldingEnergie.textContent =
-            "Geen energiegegevens gevonden voor deze periode.";
-
-        wisEnergieGrafiek();
-        wisBatterijGrafiek();
-
-        return;
+    const batterijData = await haalBatterijPeriodeGegevensOp(startDatum, eindDatum);
+    if (batterijData !== null) {
+        if (batterijData.length === 0) {
+            meldingBatterij.textContent = "Geen batterijgegevens gevonden voor deze periode.";
+        } else {
+            toonBatterijGrafiek(batterijData);
+            meldingBatterij.textContent = batterijDekking(batterijData, startDatum, eindDatum);
+        }
     }
-
-    // ------------------------------------------------------
-    // ENERGIE GRAFIEK TONEN
-    // ------------------------------------------------------
-
-    toonEnergieGrafiek(
-        energieData
-    );
-    
-    // ------------------------------------------------------
-    // BATTERIJGEGEVENS
-    // ------------------------------------------------------
-
-    const batterijData =
-        await haalBatterijPeriodeGegevensOp(
-            startDatum,
-            eindDatum
-        );
-
-    if (batterijData === null ) {
-        wisBatterijGrafiek();
-
-        return;
-    }
-
-    if (batterijData.length === 0) {
-        meldingBatterij.textContent =
-            "Geen batterijgegevens gevonden voor deze periode.";
-
-        wisBatterijGrafiek();
-
-        return;
-    }
-
-    // ------------------------------------------------------
-    // Batterij GRAFIEK TONEN
-    // ------------------------------------------------------
-
-    toonBatterijGrafiek(
-        batterijData
-    );
 }
-
 
 // ==========================================================
 // EVENT LISTENERS
 // ==========================================================
 
-document
-    .getElementById("knopDag")
-    .addEventListener(
-        "click",
-        laadDagGegevens
-    );
+// Vermijd twee overlappende aanvragen voor hetzelfde periode- of dagvak.
+function koppelKnop(id, laadGegevens) {
+    const knop = document.getElementById(id);
+    knop.addEventListener("click", async () => {
+        knop.disabled = true;
+        try {
+            await laadGegevens();
+        } finally {
+            knop.disabled = false;
+        }
+    });
+}
 
+koppelKnop("knopDag", laadDagGegevens);
+koppelKnop("knopPeriode", laadPeriodeGegevens);
 
-document
-    .getElementById("knopPeriode")
-    .addEventListener(
-        "click",
-        laadPeriodeGegevens
-    );
-
-
-// ==========================================================
-// PAGINA INITIALISEREN
-// ==========================================================
-
-laadActueleEnergie();
-laadActueleBatterij();
 
 // ==========================================================
 // PAGINA INITIALISEREN
@@ -169,12 +93,7 @@ laadActueleBatterij();
 
 const VERNIEUW_INTERVAL = 60_000;
 
-setInterval(
-    () => {
-
-        laadActueleEnergie();
-        laadActueleBatterij();
-
-    },
-    VERNIEUW_INTERVAL
-);
+setInterval(() => {
+    laadActueleEnergie();
+    laadActueleBatterij();
+}, VERNIEUW_INTERVAL);

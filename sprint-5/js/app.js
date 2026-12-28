@@ -8,81 +8,54 @@
 // ==========================================================
 
 async function laadPeriodeGegevens() {
+    const startDatum = document.getElementById("startDatum").value;
+    const eindDatum = document.getElementById("eindDatum").value;
+    const meldingDatum = document.getElementById("meldingPeriode");
+    const meldingEnergie = document.getElementById("meldingPeriodeEnergie");
+    const meldingBatterij = document.getElementById("meldingPeriodeBatterij");
 
-    const startDatum =
-        document.getElementById("startDatum").value;
+    meldingDatum.textContent = "";
+    meldingEnergie.textContent = "";
+    meldingBatterij.textContent = "";
 
-    const eindDatum =
-        document.getElementById("eindDatum").value;
-
-    const melding =
-        document.getElementById("meldingPeriode");
-
-    melding.textContent = "";
-
-
-    // ------------------------------------------------------
-    // INPUT CONTROLEREN
-    // ------------------------------------------------------
+    wisEnergieGrafiek();
+    wisBatterijGrafiek();
 
     if (startDatum === "" || eindDatum === "") {
-        melding.textContent =
-            "Kies een start- en einddatum.";
-
+        meldingDatum.textContent = "Kies een start- en einddatum.";
         return;
     }
-
-
     if (startDatum > eindDatum) {
-        melding.textContent =
-            "De startdatum moet vóór de einddatum liggen.";
-
+        meldingDatum.textContent = "De startdatum moet vóór de einddatum liggen.";
         return;
     }
 
-
-    // ------------------------------------------------------
-    // ENERGIEGEGEVENS
-    // ------------------------------------------------------
-
-    const energieData =
-        await haalEnergiePeriodeGegevensOp(
-            startDatum,
-            eindDatum
-        );
-
-    if (energieData.length === 0) {
-        melding.textContent =
-            "Geen energiegegevens gevonden voor deze periode.";
-
-        return;
+    // Beide grafieken zijn onafhankelijk: één ontbrekende reeks
+    // verhindert niet dat de andere reeks wordt getoond.
+    const energieData = await haalEnergiePeriodeGegevensOp(startDatum, eindDatum);
+    if (energieData !== null) {
+        if (energieData.length === 0) {
+            meldingEnergie.textContent = "Geen energiegegevens gevonden voor deze periode.";
+        } else {
+            toonEnergieGrafiek(energieData);
+            if (energieData.length < aantalDagen(startDatum, eindDatum) ||
+                energieData.some(dag => !Number.isFinite(dag.production_kwh) ||
+                !Number.isFinite(dag.consumption_kwh))) {
+                meldingEnergie.textContent = "Sommige meetwaarden ontbreken in deze periode.";
+            }
+        }
     }
 
-
-    // ------------------------------------------------------
-    // BATTERIJGEGEVENS
-    // ------------------------------------------------------
-
-    const batterijData =
-        await haalBatterijPeriodeGegevensOp(
-            startDatum,
-            eindDatum
-        );
-
-
-    // ------------------------------------------------------
-    // GRAFIEKEN TONEN
-    // ------------------------------------------------------
-
-    toonEnergieGrafiek(
-        energieData
-    );
-
-    toonBatterijGrafiek(
-        batterijData
-    );
+    const batterijData = await haalBatterijPeriodeGegevensOp(startDatum, eindDatum);
+    if (batterijData !== null) {
+        if (batterijData.length === 0) {
+            meldingBatterij.textContent = "Geen batterijgegevens gevonden voor deze periode.";
+        } else {
+            toonBatterijGrafiek(batterijData);
+            meldingBatterij.textContent = batterijDekking(batterijData, startDatum, eindDatum);
+        }
+    }
 }
-
 
 // ==========================================================
 // EVENT LISTENERS

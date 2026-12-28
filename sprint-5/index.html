@@ -26,6 +26,7 @@
         <section>
 
             <h2>Actuele energie</h2>
+            <p id="meldingActueelEnergie" class="melding" role="status"></p>
 
             <div class="dashboard">
 
@@ -63,6 +64,7 @@
         <section>
 
             <h2>Actuele batterij</h2>
+            <p id="meldingActueelBatterij" class="melding" role="status"></p>
 
             <div class="dashboard">
 
@@ -178,11 +180,13 @@
 
                 <div class="grafiek">
                     <h3>Energie per dag</h3>
+                    <p id="meldingPeriodeEnergie" class="melding" role="status"></p>
                     <canvas id="energieGrafiek"></canvas>
                 </div>
 
                 <div class="grafiek">
                     <h3>Batterij laden / ontladen</h3>
+                    <p id="meldingPeriodeBatterij" class="melding" role="status"></p>
                     <canvas id="batterijGrafiek"></canvas>
                 </div>
 
