@@ -4,9 +4,27 @@
 
 let batterijGrafiek = null;
 
-// ==========================================================
-// ACTUELE BATTERIJ
-// ==========================================================
+
+/* ==========================================================
+   VEILIGE FORMATTERING BATTERIJWAARDEN
+   Toegevoegd voor SolarEdge API V2 - 25/12/2026
+   ========================================================== */
+
+function formatteerBatterijWaarde(waarde, decimalen = 0) {
+
+    if (typeof waarde !== "number" ||
+        !Number.isFinite(waarde)) {
+
+        return "--";
+    }
+
+    return waarde.toFixed(decimalen);
+}
+
+
+/* ==========================================================
+   ACTUELE BATTERIJ
+   ========================================================== */
 
 async function laadActueleBatterij() {
 
@@ -18,60 +36,94 @@ async function laadActueleBatterij() {
     try {
 
         const data = await apiAanroepen(
-                `${API_SERVER}/api/batterij/actueel`
+            `${API_SERVER}/api/batterij/actueel`
         );
 
+        // State of Charge
         document.getElementById("soc").textContent =
-            data.battery_percentage.toFixed(1);
+            formatteerBatterijWaarde(
+                data.battery_percentage, 1
+            );
 
+        // Batterijcapaciteit
         document.getElementById("capaciteit").textContent =
-            data.full_pack_energy_available_kwh.toFixed(2);
+            formatteerBatterijWaarde(
+                data.full_pack_energy_available_kwh, 2
+            );
 
-        document.getElementById("batterijVermogen").textContent =
-            Math.abs(data.power_w).toFixed(0);
+        // Batterijvermogen en status
+        let vermogen = "--";
+        let status = "ONBEKEND";
 
-        let status = "INACTIEF";
+        if (typeof data.power_w === "number" &&
+            Number.isFinite(data.power_w)) {
 
-        if (data.batterij_laden_w > 0) {
-            status = "LADEN";
-        }
-        else if (data.batterij_ontladen_w > 0) {
-            status = "ONTLADEN";
-        }
+            vermogen = Math.abs(data.power_w).toFixed(0);
 
-        document.getElementById("batterijStatus").textContent =
-            status;
-
-        const tijdstip = new Date(data.timestamp);
-
-        const tijdstipTekst = tijdstip.toLocaleString(
-            "nl-BE",
-            {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
+            if (data.power_w > 0) {
+                status = "LADEN";
             }
-        );
+            else if (data.power_w < 0) {
+                status = "ONTLADEN";
+            }
+            else {
+                status = "INACTIEF";
+            }
+        }
 
-        document.getElementById("tijdstipBatterij").textContent =
-            `Laatste batterijmeting: ${tijdstipTekst}`;
+        document.getElementById(
+            "batterijVermogen"
+        ).textContent = vermogen;
+
+        document.getElementById(
+            "batterijStatus"
+        ).textContent = status;
+
+        // Tijdstip laatste batterijmeting
+        const tijdstip = typeof data.timestamp === "string"
+            ? new Date(data.timestamp)
+            : null;
+
+        if (tijdstip !== null &&
+            !Number.isNaN(tijdstip.getTime())) {
+
+            const tijdstipTekst = tijdstip.toLocaleString(
+                "nl-BE",
+                {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                }
+            );
+
+            document.getElementById(
+                "tijdstipBatterij"
+            ).textContent =
+                `Laatste batterijmeting: ${tijdstipTekst}`;
+        }
+        else {
+
+            document.getElementById(
+                "tijdstipBatterij"
+            ).textContent =
+                "Tijdstip batterijmeting onbekend";
+        }
+
     }
-    catch ( fout ) {
-        // Technische informatie voor de ontwikkelaar
+    catch (fout) {
+
         console.error(
-            "Fout bij ophalen actuele batterij gegevens:",
+            "Fout bij ophalen actuele batterijgegevens:",
             fout
         );
 
-        // Begrijpelijke melding voor de gebruiker
         melding.textContent =
             "De actuele batterijegevens konden niet worden opgehaald.";
-
-        console.log( "Melding op pagina:", melding.textContent );
     }
 }
+
 
 
 // ==========================================================
