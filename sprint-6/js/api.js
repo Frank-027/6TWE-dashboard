@@ -1,3 +1,6 @@
+// A general purpose function to call an application API
+// F.Demonie 28/12/26
+
 async function apiAanroepen(url) {
 
     const controller = new AbortController();
